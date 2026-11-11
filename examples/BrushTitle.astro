@@ -1,0 +1,30 @@
+---
+// A brush title for Astro pages. It is drawn as plain SVG at build time, so it shows with no JavaScript;
+// with JavaScript it is repainted on a canvas with the dry-brush texture and written on when it scrolls into view.
+import { titleSvg, type TitleOpts } from "../src/title";
+interface Props extends TitleOpts { text: string; class?: string }
+const { text, class: cls, ...opts } = Astro.props;
+const ink = opts.ink ?? "#121212", svg = titleSvg(text, opts);
+---
+
+<span class:list={["brush-title", cls]} data-brush-title={JSON.stringify({ text, ...opts })}>
+  <svg viewBox={svg.viewBox} width={svg.width} height={svg.height} role="img" aria-label={text} fill={ink}>
+    {svg.paths.map((d) => <path d={d} />)}
+  </svg>
+</span>
+
+<style>
+  .brush-title { display: inline-block; line-height: 0; }
+  .brush-title :global(svg), .brush-title :global(canvas) { display: block; max-width: 100%; height: auto; }
+</style>
+
+<script>
+  import { mountTitle, writeOn } from "../src/title";
+  for (const el of document.querySelectorAll<HTMLElement>("[data-brush-title]")) {
+    const { text, ...opts } = JSON.parse(el.dataset.brushTitle!), canvas = document.createElement("canvas");
+    canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", text);
+    const show = mountTitle(canvas, text, opts);
+    el.replaceChildren(canvas);
+    new IntersectionObserver(([e], io) => { if (e.isIntersecting) { io.disconnect(); writeOn(show); } }, { threshold: 0.4 }).observe(el);
+  }
+</script>

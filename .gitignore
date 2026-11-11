@@ -1,0 +1,4 @@
+node_modules
+tools/.build-font.mjs
+tools/.features.fea
+demo/main.js

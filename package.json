@@ -1,0 +1,20 @@
+{
+  "name": "running-blade",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A brush display face drawn in code: stroke skeletons, a dry-brush renderer, and a baked font file.",
+  "type": "module",
+  "scripts": {
+    "font": "esbuild tools/build-font.ts --bundle --platform=node --format=esm --packages=external --outfile=tools/.build-font.mjs --log-level=warning && node tools/.build-font.mjs && python3 tools/add-features.py",
+    "demo": "esbuild demo/main.ts --bundle --outfile=demo/main.js --servedir=demo",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/opentype.js": "^1.3.10",
+    "esbuild": "^0.25.0",
+    "opentype.js": "^2.0.0",
+    "polygon-clipping": "^0.15.7",
+    "typescript": "^5.6.0"
+  }
+}

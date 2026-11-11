@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Running Blade demo</title>
+<style>
+  body { margin: 0; padding: 24px; background: #f3efe6; color: #121212; font: 15px/1.4 system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-bottom: 16px; }
+  input { font: inherit; padding: 6px 8px; border: 1px solid #a5a3a0; border-radius: 6px; }
+  button { font: inherit; padding: 6px 14px; border: 0; border-radius: 6px; background: #121212; color: #f3efe6; cursor: pointer; }
+  canvas { display: block; max-width: 100%; }
+</style>
+<header>
+  <label>Text <input id="text" value="Running Blade" maxlength="32" /></label>
+  <label>Seed <input id="seed" type="number" value="3" min="1" style="width: 5em" /></label>
+  <label><input id="big" type="checkbox" /> Big caps</label>
+  <button id="play" type="button">Write on</button>
+</header>
+<canvas id="title" aria-hidden="true"></canvas>
+<script src="main.js"></script>
+</html>

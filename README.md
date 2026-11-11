@@ -1,0 +1,76 @@
+# Running Blade
+
+A brush display face drawn entirely in code. "Running Blade" is a working title; the name is not final.
+
+![The renderer: big caps, a mid-write frame, stacked columns](specimen/renderer.png)
+
+## What this is
+
+Most fonts store the outline of each letter. This one stores the path the brush travelled: a centre line with
+a pressure value at each point. The ink is painted at run time, which is what makes these possible:
+
+- **Dry brush:** the stroke is split into bristles that each carry ink and break up as they run dry.
+- **Write-on:** letters appear stroke by stroke, in the order and at the pace they were written.
+- **Variation:** no two letters are drawn quite alike, and a seed makes any render repeatable.
+- **Big caps:** an optional larger, heavier first capital that hangs below the baseline.
+
+Every letter shape is original. No third-party font data is used anywhere.
+
+## Two ways to use it
+
+| | Renderer (`src/`) | Font file (`fonts/`) |
+|---|---|---|
+| Looks like | Textured dry brush, animated | Solid ink, static |
+| Use it for | Titles on the web | Anywhere a normal font goes: CSS, design tools, documents |
+| Needs | A canvas and JavaScript | Nothing |
+| Alternates | Every repeat, plus per-letter variation | The second of a doubled letter (`calt`) |
+| Spacing | Measured for every pair, live | One advance per letter plus kerning pairs |
+
+The font file is the convenient version. The renderer is the real thing.
+
+![The font file set in a browser](specimen/font-file.png)
+
+## Layout
+
+- `src/glyphs.ts`: the face. 70 glyphs (A-Z, a-z, 0-9, `. , ' & - : ! ?`), 9 alternates, and the style values.
+- `src/render.ts`: sampling, the bristle painter, write-on mask, plain outlines.
+- `src/layout.ts`: text to positioned strokes, optical spacing, big caps, stacked columns.
+- `src/title.ts`: `mountTitle` (canvas), `writeOn`, `titleSvg` (build-time SVG, no browser needed).
+- `examples/`: `BrushTitle.tsx` (React) and `BrushTitle.astro` (Astro, with a no-JS SVG fallback).
+- `tools/`: bakes the font file.
+- `demo/`: a small page to type into.
+- `docs/log.md`: every decision and why, in order. `docs/original-plan.md` is the starting brief.
+
+## Commands
+
+```
+npm install
+npm run demo     # serves demo/ with live rebuild
+npm run check    # type check
+npm run font     # rebuilds fonts/ (also needs: pip install -r tools/requirements.txt)
+```
+
+## Drawing a letter
+
+Units are a 1000-unit em: baseline at y = 0, x-height 480, cap height 710. A stroke is a list of
+`[x, y, pressure]` points, and a letter is one to four strokes in writing order:
+
+```ts
+l: g(310,
+  [[152, 770, 1], [138, 380, 0.8], [150, 52, 0.62], [226, 10, 0.32], [332, 142, 0.04]],
+),
+```
+
+Two rules learned the hard way (see the log): a sharp corner must be two strokes, and flair belongs on light
+entries and on exits, never as a hook into a heavy start.
+
+## Known gaps
+
+- The font file has no dry-brush texture and its outlines are straight segments, not curves.
+- The apostrophe sits too close to its neighbours in the font file.
+- No accented letters or other scripts.
+- The portfolio repo carries its own copy of `src/`; this repo should become the single source.
+
+## Licence
+
+Not licensed yet. See `LICENSE.md`.
