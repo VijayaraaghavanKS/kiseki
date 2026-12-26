@@ -1,6 +1,9 @@
-# Running Blade
+# Kiseki
 
-A brush display face drawn entirely in code. "Running Blade" is a working title; the name is not final.
+**Kiseki (軌跡): the trace left behind.**
+
+A brush typeface inspired by sansui ink landscapes and the world of samurai games. I drew it while building my
+portfolio, and every stroke records where the hand has been.
 
 ![The renderer: big caps, a mid-write frame, stacked columns](specimen/renderer.png)
 
@@ -66,11 +69,11 @@ entries and on exits, never as a hook into a heavy start.
 
 ## Known gaps
 
-- The font file has no dry-brush texture and its outlines are straight segments, not curves.
-- The apostrophe sits too close to its neighbours in the font file.
-- No accented letters or other scripts.
+- The font file has no dry-brush texture. That lives in the renderer.
+- 70 characters so far: no `" ; / ( ) @ # % + _ $`, curly quotes, dashes or accented letters yet.
 - The portfolio repo carries its own copy of `src/`; this repo should become the single source.
 
 ## Licence
 
-Not licensed yet. See `LICENSE.md`.
+The typeface (letter drawings and font files) is under the [SIL Open Font License 1.1](OFL.txt), with Reserved
+Font Name "Kiseki". The code is MIT. See [LICENSE.md](LICENSE.md).

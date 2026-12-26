@@ -1,8 +1,8 @@
 {
-  "name": "running-blade",
-  "version": "0.1.0",
+  "name": "kiseki",
+  "version": "0.2.0",
   "private": true,
-  "description": "A brush display face drawn in code: stroke skeletons, a dry-brush renderer, and a baked font file.",
+  "description": "Kiseki: a brush display face drawn in code. Stroke skeletons, a dry-brush renderer, and a baked font file.",
   "type": "module",
   "scripts": {
     "font": "esbuild tools/build-font.ts --bundle --platform=node --format=esm --packages=external --outfile=tools/.build-font.mjs --log-level=warning && node tools/.build-font.mjs && python3 tools/add-features.py",

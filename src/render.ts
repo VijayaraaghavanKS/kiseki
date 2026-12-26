@@ -65,6 +65,7 @@ export function sample(pts: Pt[], style: Style, t0 = 0, seed = 1): Sample[] {
 /** Paint one sampled stroke as bristle strips. Each bristle carries its own ink and breaks up as it runs dry. */
 export function paint(ctx: CanvasRenderingContext2D, ss: Sample[], style: Style, seed: number, tMax = Infinity) {
   const N = style.bristles, r = rng(seed);
+  const grain = ss.map((s) => 0.12 * noise2(s.x / 6, s.y / 6)); // the same for every bristle
   const load = 0.8 + r() * 0.2, k0 = r() * 1000, total = ss[ss.length - 1].len, wash = style.wash ?? 0.2;
   for (let b = 0; b < N; b++) {
     const v0 = -1 + (2 * b) / N, v1 = Math.min(1, v0 + (2 / N) * 1.35), vc = (v0 + v1) / 2;
@@ -72,6 +73,8 @@ export function paint(ctx: CanvasRenderingContext2D, ss: Sample[], style: Style,
     const rate = style.drain * (0.5 + r()) * Math.min(1, 900 / total); // long strokes are painted with a fuller brush
     const trim = total - r() ** 2 * Math.min(style.width * 0.6, total * 0.2); // bristles lift off at different points
     let run: Sample[] = [], tone = 1, on = true;
+    // noise2(s.len / 140, b / 3.5 + k0), its corners kept while the brush stays between them
+    const row = b / 3.5 + k0, j = Math.floor(row), v = smooth(row - j); let col = NaN, c00 = 0, c10 = 0, c01 = 0, c11 = 0;
     const flush = () => {
       if (run.length > 3) {
         ctx.globalAlpha = tone;
@@ -85,7 +88,9 @@ export function paint(ctx: CanvasRenderingContext2D, ss: Sample[], style: Style,
     for (let i = 0; i < ss.length && ss[i].t <= tMax && ss[i].len <= trim; i++) {
       const s = ss[i], ds = i ? s.len - ss[i - 1].len : 0;
       ink = Math.min(1, ink - (ds * rate * (1.6 - s.p) ** 2) / 1000 + s.p * ds * 0.0003);
-      const thr = 0.2 + 0.62 * (0.88 * noise2(s.len / 140, b / 3.5 + k0) + 0.12 * noise2(s.x / 6, s.y / 6));
+      const x = s.len / 140, c = Math.floor(x), u = smooth(x - c);
+      if (c !== col) { col = c; c00 = hash(c, j); c10 = hash(c + 1, j); c01 = hash(c, j + 1); c11 = hash(c + 1, j + 1); }
+      const thr = 0.2 + 0.62 * (0.88 * ((c00 * (1 - u) + c10 * u) * (1 - v) + (c01 * (1 - u) + c11 * u) * v) + grain[i]);
       on = ink > thr + (on ? 0 : 0.07); // a dry bristle needs a little more ink to catch again
       const tn = 1 - wash * (ink > 0.7 ? 0 : ink > 0.5 ? 0.5 : 1); // thinner ink is lighter
       if (tn !== tone) { const last = run[run.length - 1]; flush(); tone = tn; if (last) run.push(last); }

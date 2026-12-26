@@ -1,6 +1,6 @@
 import type { Glyph, Style } from "./render";
 
-// The brush face ("Running blade", working title). Original skeletons, one take per glyph.
+// Kiseki, the brush face. Original skeletons, one take per glyph.
 // Each stroke is [x, y, pressure] control points: em 1000, baseline y = 0, x-height 480, cap height 710.
 // Layout spaces letters by their ink (see layout.ts); `adv` is only kept for a future font export.
 export const style: Style = { width: 200, contrast: 0.5, nib: 0.65, slant: 0.23, bristles: 33, drain: 0.62, track: 124, wash: 0.2 };

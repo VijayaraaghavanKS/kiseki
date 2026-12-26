@@ -37,11 +37,17 @@ export function fit(a: Prof, b: Prof, gap: number) {
   return Math.max(d.reduce((p, q) => p + q) / d.length + gap, tight + MIN, a.max - b.min - TUCK + MIN);
 }
 
+/** An apostrophe hangs above its neighbours: it holds its place all the way down, or the next letter slides under it. */
+export function hang(prof: Prof, slant: number) {
+  const low = prof.l.findIndex((q) => q < Infinity);
+  for (let i = low - 1; i >= 0; i--) { const d = (low - i) * BAND * slant; prof.l[i] = prof.l[low] - d; prof.r[i] = prof.r[low] - d; }
+}
+
 /** Text to positioned strokes (em units, origin at the first baseline). */
 export function layout(text: string, glyphs: Record<string, Glyph>, style: Style, o: LayoutOpts = {}): Laid {
   const r = rng(o.seed ?? 1), strokes: Pt[][] = [], v = !!o.vertical, slant = v ? 0 : style.slant;
   const seen: Record<string, number> = {};
-  let prev: Prof | null = null, x = 0, y = 0, right = 0, low = 0, gapBefore = 0, wordStart = true;
+  let prev: Prof | null = null, x = 0, y = 0, right = 0, low = 0, gapBefore = 0, wordStart = true, prevMark = false;
   for (const ch of text) {
     const n = (seen[ch] = (seen[ch] ?? 0) + 1), g = (n % 2 ? undefined : o.alts?.[ch]) ?? glyphs[ch];
     if (!g) { gapBefore += o.space ?? 260; prev = null; wordStart = true; continue; }
@@ -56,12 +62,13 @@ export function layout(text: string, glyphs: Record<string, Glyph>, style: Style
       const ax = px - g.adv / 2, ay = py - 300, qx = g.adv / 2 + ax * cos - ay * sin, qy = 300 + ax * sin + ay * cos;
       return [(qx + qy * slant) * k, qy * k + dy, p * heavy * press];
     }));
-    const prof = profile(local, style);
+    const prof = profile(local, style), mark = ch === "'";
+    if (mark && !v) hang(prof, slant);
     if (v) { x = -prof.cx; y = strokes.length ? low - VGAP - gapBefore * 0.6 - prof.top : 0; low = y + prof.bottom; }
-    else x = prev ? x + fit(prev, prof, style.track) : right + gapBefore - prof.min;
+    else x = prev ? x + fit(prev, prof, mark || prevMark ? style.track * 0.3 : style.track) : right + gapBefore - prof.min;
     strokes.push(...local.map((s) => s.map(([px, py, p]): Pt => [x + px, y + py, p])));
     right = Math.max(right, x + prof.max);
-    prev = prof; gapBefore = 0; wordStart = false;
+    prev = prof; prevMark = mark; gapBefore = 0; wordStart = false;
   }
   const pts = strokes.flat(), xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
   return { strokes, width: right, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };

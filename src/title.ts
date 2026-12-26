@@ -32,7 +32,7 @@ export function mountTitle(canvas: HTMLCanvasElement, text: string, o: TitleOpts
   fctx.scale(dpr, dpr);
   draw(fctx, ready, style, { ...at, ink });
   let last = 0;
-  return (progress: number) => {
+  const show = (progress: number) => {
     if (progress < last) { mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.clearRect(0, 0, mask.width, mask.height); last = 0; }
     uncover(mctx, ready, last, progress, at, dpr);
     last = progress;
@@ -40,6 +40,8 @@ export function mountTitle(canvas: HTMLCanvasElement, text: string, o: TitleOpts
     ctx.drawImage(progress >= 1 ? full : mask, 0, 0);
     if (progress < 1) { ctx.globalCompositeOperation = "source-in"; ctx.drawImage(full, 0, 0); }
   };
+  // how far the canvas reaches past the word's ink on each side, and above and below the baseline
+  return Object.assign(show, { left: (pad - x0) * k, right: w - (pad - x0 + laid.width) * k, above: (y1 + pad) * k, below: (pad - y0) * k });
 }
 
 /** Run the write-on. Returns a cancel function. Reduced motion shows the finished title at once. */

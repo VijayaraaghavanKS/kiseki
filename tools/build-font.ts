@@ -1,14 +1,14 @@
-// Bakes the stroke skeletons into an installable font: fonts/RunningBlade-Regular.otf.
+// Bakes the stroke skeletons into an installable font: fonts/Kiseki-Regular.otf.
 // tools/add-features.py then adds kerning and contextual alternates and writes the .woff2.
 // The font is solid ink. The dry-brush texture, write-on and per-letter variation only exist in the renderer.
 import { writeFileSync } from "node:fs";
 import opentype from "opentype.js";
 import polygonClipping, { type Polygon, type Ring } from "polygon-clipping";
 import { sample, type Glyph, type Pt } from "../src/render";
-import { fit, profile, type Prof } from "../src/layout";
+import { fit, hang, profile, type Prof } from "../src/layout";
 import { alts, glyphs, style, CAPS, SPACE } from "../src/glyphs";
 
-const FAMILY = "Running Blade", FILE = "RunningBlade-Regular";
+const FAMILY = "Kiseki", FILE = "Kiseki-Regular";
 const isCap = (ch: string) => (ch >= "A" && ch <= "Z") || (ch >= "0" && ch <= "9");
 
 /** A glyph's strokes as they are set in text: slanted, capitals scaled. */
@@ -28,7 +28,7 @@ function shape(strokes: Pt[][]): Ring[] {
       parts.push([[...q, q[0]]]);
     });
   }
-  return polygonClipping.union(parts[0], ...parts.slice(1)).flat().map((r) => simplify(r)).filter((r) => r.length > 3);
+  return polygonClipping.union(parts[0], ...parts.slice(1)).flat().map((r) => simplify(r, 3)).filter((r) => r.length > 3);
 }
 
 /** Drop points that sit within `tol` units of the line between their neighbours (Douglas-Peucker). */
@@ -47,7 +47,11 @@ function simplify(ring: Ring, tol = 1.8): Ring {
 }
 
 type Baked = { name: string; ch?: string; rings: Ring[]; prof: Prof };
-const bake = (name: string, g: Glyph, ch?: string): Baked => { const st = set(g, isCap(name[0]) ? CAPS : 1); return { name, ch, rings: shape(st), prof: profile(st, style) }; };
+const bake = (name: string, g: Glyph, ch?: string): Baked => {
+  const st = set(g, isCap(name[0]) ? CAPS : 1), prof = profile(st, style);
+  if (ch === "'") hang(prof, style.slant); // measured like the renderer, so it no longer gets plain side bearings
+  return { name, ch, rings: shape(st), prof };
+};
 const NAMES: Record<string, string> = { ".": "period", ",": "comma", "'": "quotesingle", "&": "ampersand", "-": "hyphen", ":": "colon", "!": "exclam", "?": "question", "0": "zero", "1": "one", "2": "two", "3": "three", "4": "four", "5": "five", "6": "six", "7": "seven", "8": "eight", "9": "nine" };
 const main = Object.entries(glyphs).map(([ch, g]) => bake(NAMES[ch] ?? ch, g, ch));
 const alt = Object.entries(alts).map(([ch, g]) => bake(`${ch}.alt`, g));
@@ -60,10 +64,29 @@ const high = (b: Baked) => b.prof.l.every((x, i) => x === Infinity || n.l[i] ===
 const left = (b: Baked) => (high(b) ? style.track / 2 - b.prof.min : fit(n, b.prof, style.track) - half);
 const right = (b: Baked) => (high(b) ? b.prof.max + style.track / 2 : fit(b.prof, n, style.track) - half);
 
+// Outlines as curves: a cubic through each kept point, with tangents from its neighbours scaled by the segment
+// lengths (so uneven spacing cannot overshoot). Where the outline turns sharply (stroke tips, where strokes meet)
+// the point stays a corner.
+const CORNER = Math.cos((55 * Math.PI) / 180);
 const toPath = (b: Baked) => {
-  const path = new opentype.Path(), dx = left(b);
+  const path = new opentype.Path(), dx = left(b), r = (v: number) => Math.round(v);
   for (const ring of b.rings) {
-    ring.slice(0, -1).forEach(([x, y], i) => path[i ? "lineTo" : "moveTo"](Math.round(x + dx), Math.round(y)));
+    const p = ring.slice(0, -1).map(([x, y]) => [x + dx, y]), n = p.length, at = (i: number) => p[(i + n) % n];
+    const corner = p.map((q, i) => {
+      const a = at(i - 1), c = at(i + 1), ux = q[0] - a[0], uy = q[1] - a[1], vx = c[0] - q[0], vy = c[1] - q[1];
+      return (ux * vx + uy * vy) / (Math.hypot(ux, uy) * Math.hypot(vx, vy) || 1) < CORNER;
+    });
+    const tan = (i: number, out: boolean) => { // the handle length a third of the segment it leaves along
+      const a = at(i - 1), q = at(i), c = at(i + 1), la = Math.hypot(q[0] - a[0], q[1] - a[1]), lc = Math.hypot(c[0] - q[0], c[1] - q[1]);
+      if (corner[(i + n) % n]) return out ? [(c[0] - q[0]) / 3, (c[1] - q[1]) / 3] : [(q[0] - a[0]) / 3, (q[1] - a[1]) / 3];
+      const k = (out ? lc : la) / (la + lc) / 3 * 2;
+      return [((c[0] - a[0]) / 2) * k, ((c[1] - a[1]) / 2) * k];
+    };
+    path.moveTo(r(p[0][0]), r(p[0][1]));
+    for (let i = 0; i < n; i++) {
+      const q = p[i], c = at(i + 1), t0 = tan(i, true), t1 = tan(i + 1, false);
+      path.curveTo(r(q[0] + t0[0]), r(q[1] + t0[1]), r(c[0] - t1[0]), r(c[1] - t1[1]), r(c[0]), r(c[1]));
+    }
     path.close();
   }
   return path;
@@ -77,7 +100,7 @@ const all = [...main, ...alt], list = [
 ];
 const font = new opentype.Font({
   familyName: FAMILY, styleName: "Regular", unitsPerEm: 1000, ascender: 900, descender: -300, glyphs: list,
-  designer: "Vijayaraaghavan K S", version: "0.1", copyright: "Copyright 2026 Vijayaraaghavan K S. All rights reserved.",
+  designer: "Vijayaraaghavan K S", version: "0.2", copyright: "Copyright 2026 Vijayaraaghavan K S",
 });
 
 // opentype.js cannot write kerning or substitutions, so they go into a feature file for fontTools.
@@ -86,7 +109,7 @@ for (const a of alt) fea.push(`  sub ${a.name.slice(0, -4)} ${a.name.slice(0, -4
 fea.push("} calt;", "", "feature kern {");
 let pairs = 0;
 for (const a of main) for (const b of main) {
-  const k = Math.round(fit(a.prof, b.prof, style.track) - right(a) - left(b));
+  const tight = a.ch === "'" || b.ch === "'", k = Math.round(fit(a.prof, b.prof, tight ? style.track * 0.3 : style.track) - right(a) - left(b));
   if (Math.abs(k) >= 20) { fea.push(`  pos ${a.name} ${b.name} ${k};`); pairs++; }
 }
 fea.push("} kern;", "");

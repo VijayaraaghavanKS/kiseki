@@ -1,10 +1,25 @@
-"""Adds kerning and contextual alternates to the baked font, then writes the .woff2."""
+"""Adds kerning, contextual alternates and the naming and licence records to the baked font, then writes the .woff2."""
 from fontTools.ttLib import TTFont
 from fontTools.feaLib.builder import addOpenTypeFeatures
 
-SRC = "fonts/RunningBlade-Regular.otf"
+SRC = "fonts/Kiseki-Regular.otf"
 font = TTFont(SRC)
 addOpenTypeFeatures(font, "tools/.features.fea")
+names = {
+    0: "Copyright 2026 Vijayaraaghavan K S. Kiseki is a Reserved Font Name.",
+    5: "Version 0.200",
+    8: "Vijayaraaghavan K S",
+    9: "Vijayaraaghavan K S",
+    10: "Kiseki: the trace left behind. A brush display face drawn in code.",
+    11: "https://github.com/VijayaraaghavanKS/running-blade",
+    12: "https://github.com/VijayaraaghavanKS",
+    13: "This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org",
+    14: "https://openfontlicense.org",
+}
+for nid, text in names.items():
+    font["name"].setName(text, nid, 3, 1, 0x409)
+    font["name"].setName(text, nid, 1, 0, 0)
+font["head"].fontRevision = 0.2
 font.save(SRC)
 font.flavor = "woff2"
 font.save(SRC.replace(".otf", ".woff2"))

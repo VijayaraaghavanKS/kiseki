@@ -99,3 +99,14 @@ Why things are the way they are. Plan: `research/brush-font-plan.md`. Lab: `/lab
 - Trade-off of the fallback: solid ink only. A PNG would keep the texture but needs a canvas library at build time; not worth a dependency for a no-JS path.
 - Deferred by Vijay: making the brush face the default and removing Edo. That happens in a later, larger task.
 - Next: a name for the face, then a GitHub repo with licences. Needs Vijay's decisions (name, licence, public or private).
+
+## 11. Kiseki: name, licence, curves, renderer synced (26 Dec)
+- Vijay named the face **Kiseki (軌跡): the trace left behind.** "A brush typeface inspired by sansui ink landscapes and the world of samurai games. I drew it while building this portfolio, and every stroke records where the hand has been." Quick search found no font of that name (Keshiki, a different word, exists).
+- Licence: SIL OFL 1.1 for the drawings and font files, with Reserved Font Name "Kiseki"; MIT for the code (`LICENSE.md`, `OFL.txt`). Vijay's call: sell only if it would be a major loss not to; a single display face rarely earns that, and OFL helps it spread as his signature. The repo stays private until he flips it, so this can still change.
+- Synced from the portfolio's copy of the renderer (changes made there in December): the dry-brush threshold reads its noise corners once per bristle cell (same look, faster), the apostrophe holds its place all the way down so the next letter cannot slide under it (`hang()` in `layout.ts`, now exported), and `mountTitle` reports how far the canvas reaches past the ink on each side.
+- Font file:
+  - Outlines are now cubic curves, not straight segments. The union outline is simplified at 3 units, then a curve goes through each kept point with tangents from its neighbours scaled by segment length; turns sharper than 55 degrees stay corners (stroke tips, where strokes meet). 4,649 points instead of 6,359; against the old outlines the shapes differ by about 2% of their area, mostly the polygon facets that are gone.
+  - The apostrophe is measured like the renderer (`hang`) and its pairs use 30% of the normal gap, so "don't" and "Vijay's" no longer collide.
+  - Renamed to `fonts/Kiseki-Regular.otf` / `.woff2`, family "Kiseki", version 0.200; name table has the copyright, Reserved Font Name, designer, URLs and the OFL licence text and URL.
+- Not done: the GitHub repo is still called `running-blade` (renaming is Vijay's call); the portfolio still ships the old file as `public/fonts/RunningBlade.woff2` and says "Running Blade" on its credits and footer.
+- Next (session 2): the missing ASCII characters (`" ; / ( ) @ # % + _ $`, curly quotes, dashes), then rebake.
