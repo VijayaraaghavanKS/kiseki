@@ -44,7 +44,8 @@
     "check": "tsc --noEmit",
     "build": "esbuild src/index.ts --bundle --format=esm --target=es2020 --outfile=dist/index.js --log-level=warning && tsc -p tsconfig.build.json",
     "prepublishOnly": "npm run check && npm run build",
-    "site": "node tools/build-site.mjs"
+    "site": "node tools/build-site.mjs",
+    "prepare": "npm run build"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
