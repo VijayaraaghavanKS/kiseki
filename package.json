@@ -1,13 +1,50 @@
 {
-  "name": "kiseki",
-  "version": "0.2.0",
-  "private": true,
+  "name": "@vijayaraaghavanks/kiseki",
+  "version": "0.3.0",
   "description": "Kiseki: a brush display face drawn in code. Stroke skeletons, a dry-brush renderer, and a baked font file.",
+  "license": "OFL-1.1 AND MIT",
+  "author": "Vijayaraaghavan K S",
+  "homepage": "https://github.com/VijayaraaghavanKS/kiseki",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VijayaraaghavanKS/kiseki.git"
+  },
+  "keywords": [
+    "font",
+    "typeface",
+    "brush",
+    "calligraphy",
+    "sumi-e",
+    "canvas",
+    "lettering",
+    "dry-brush"
+  ],
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./fonts/*": "./fonts/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "fonts",
+    "examples",
+    "LICENSE.md",
+    "OFL.txt"
+  ],
   "type": "module",
   "scripts": {
     "font": "esbuild tools/build-font.ts --bundle --platform=node --format=esm --packages=external --outfile=tools/.build-font.mjs --log-level=warning && node tools/.build-font.mjs && python3 tools/add-features.py",
     "demo": "esbuild demo/main.ts --bundle --outfile=demo/main.js --servedir=demo",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "build": "esbuild src/index.ts --bundle --format=esm --target=es2020 --outfile=dist/index.js --log-level=warning && tsc -p tsconfig.build.json",
+    "prepublishOnly": "npm run check && npm run build",
+    "site": "node tools/build-site.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

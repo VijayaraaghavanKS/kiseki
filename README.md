@@ -44,7 +44,36 @@ The font file is the convenient version. The renderer is the real thing.
 - `examples/`: `BrushTitle.tsx` (React) and `BrushTitle.astro` (Astro, with a no-JS SVG fallback).
 - `tools/`: bakes the font file.
 - `demo/`: a small page to type into.
+- `site/`: the specimen site.
+- `src/index.ts`: what the package exports.
 - `docs/log.md`: every decision and why, in order. `docs/original-plan.md` is the starting brief.
+
+## Use it
+
+**As a font:** take `fonts/Kiseki-Regular.otf` for desktop apps, or `fonts/Kiseki-Regular.woff2` for the web:
+
+```css
+@font-face { font-family: "Kiseki"; src: url("Kiseki-Regular.woff2") format("woff2"); font-display: swap; }
+h1 { font-family: "Kiseki", cursive; }
+```
+
+**With the brush renderer:**
+
+```
+npm install @vijayaraaghavanks/kiseki
+```
+
+```ts
+import { mountTitle, writeOn } from "@vijayaraaghavanks/kiseki";
+const show = mountTitle(canvas, "Kiseki", { size: 160 }); // options: size, ink, seed, big, vertical
+writeOn(show, 1600);                                       // or show(1) to draw it at once
+```
+
+`titleSvg(text, opts)` returns the same title as plain SVG paths (solid ink) and runs without a browser, for
+build-time fallbacks. `examples/` has ready components for React and Astro. The font files ship in the package too:
+`@vijayaraaghavanks/kiseki/fonts/Kiseki-Regular.woff2`.
+
+The specimen site in `site/` has a type tester, the full character set and these snippets.
 
 ## Commands
 
@@ -53,6 +82,8 @@ npm install
 npm run demo     # serves demo/ with live rebuild
 npm run check    # type check
 npm run font     # rebuilds fonts/ (also needs: pip install -r tools/requirements.txt)
+npm run build    # bundles the renderer into dist/ with type declarations
+npm run site     # builds the specimen site into site/dist/
 ```
 
 ## Drawing a letter

@@ -1,7 +1,7 @@
 ---
 // A brush title for Astro pages. It is drawn as plain SVG at build time, so it shows with no JavaScript;
 // with JavaScript it is repainted on a canvas with the dry-brush texture and written on when it scrolls into view.
-import { titleSvg, type TitleOpts } from "../src/title";
+import { titleSvg, type TitleOpts } from "@vijayaraaghavanks/kiseki";
 interface Props extends TitleOpts { text: string; class?: string }
 const { text, class: cls, ...opts } = Astro.props;
 const ink = opts.ink ?? "#121212", svg = titleSvg(text, opts);
@@ -19,7 +19,7 @@ const ink = opts.ink ?? "#121212", svg = titleSvg(text, opts);
 </style>
 
 <script>
-  import { mountTitle, writeOn } from "../src/title";
+  import { mountTitle, writeOn } from "@vijayaraaghavanks/kiseki";
   for (const el of document.querySelectorAll<HTMLElement>("[data-brush-title]")) {
     const { text, ...opts } = JSON.parse(el.dataset.brushTitle!), canvas = document.createElement("canvas");
     canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", text);

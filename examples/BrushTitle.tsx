@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { mountTitle, writeOn, type TitleOpts } from "../src/title";
+import { mountTitle, writeOn, type TitleOpts } from "@vijayaraaghavanks/kiseki";
 
 type Props = TitleOpts & {
   text: string;

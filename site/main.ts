@@ -1,0 +1,59 @@
+import { mountTitle, writeOn } from "../src/title";
+import { glyphs } from "../src/glyphs";
+
+const $ = <T extends Element>(s: string) => document.querySelector<T>(s)!;
+const INK = { paper: "#121212", night: "#f3efe6", seal: "#b0372b" } as const;
+const fit = () => Math.min(260, Math.max(96, innerWidth * 0.17));
+
+// hero: the name writes itself
+let stopHero = writeOn(mountTitle($<HTMLCanvasElement>("[data-hero]"), "Kiseki", { size: fit(), seed: 7, big: true }), 2200, 200);
+
+// tester
+const form = $<HTMLFormElement>("[data-controls]"), stage = $<HTMLElement>("[data-stage]"), out = $<HTMLCanvasElement>("[data-out]");
+const fontOut = $<HTMLElement>("[data-font]"), said = $<HTMLElement>("[data-said]");
+let seed = 3, stop = () => {};
+const val = (n: string) => (form.elements.namedItem(n) as HTMLInputElement | RadioNodeList).value;
+function render(animate: boolean) {
+  stop();
+  const text = val("text") || "Kiseki", size = +val("size"), ink = val("ink") as keyof typeof INK, brush = val("mode") === "brush";
+  const big = (form.elements.namedItem("big") as HTMLInputElement).checked;
+  stage.dataset.ink = ink;
+  out.hidden = !brush; fontOut.hidden = brush;
+  said.textContent = text;
+  if (!brush) { fontOut.textContent = text; fontOut.style.fontSize = size + "px"; return; }
+  const show = mountTitle(out, text, { size, ink: INK[ink], seed, big });
+  if (animate) stop = writeOn(show, Math.min(3200, 600 + text.length * 90)); else show(1);
+}
+let t = 0;
+form.addEventListener("input", (e) => {
+  const name = (e.target as HTMLInputElement).name;
+  clearTimeout(t); t = window.setTimeout(() => render(name === "mode" || name === "ink"), name === "text" ? 250 : 60);
+});
+form.addEventListener("submit", (e) => e.preventDefault());
+$("[data-write]").addEventListener("click", () => render(true));
+$("[data-take]").addEventListener("click", () => { seed = 1 + Math.floor(Math.random() * 999); render(true); });
+
+// characters, from the drawings themselves, so the grid is always the whole set
+const all = Object.keys(glyphs), sets: [string, (c: string) => boolean][] = [
+  ["Capitals", (c) => /^[A-Z]$/.test(c)],
+  ["Small letters", (c) => /^[a-z]$/.test(c)],
+  ["Figures", (c) => /^[0-9]$/.test(c)],
+  ["Punctuation and symbols", (c) => !/\p{L}|\p{N}/u.test(c)],
+  ["Accented letters", (c) => /\p{L}/u.test(c) && !/^[A-Za-z]$/.test(c)],
+];
+const box = $<HTMLElement>("[data-sets]");
+for (const [name, test] of sets) {
+  const chars = all.filter(test).sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }) || a.codePointAt(0)! - b.codePointAt(0)!);
+  const set = document.createElement("div"); set.className = "set";
+  set.innerHTML = `<h3>${name} <span>${chars.length}</span></h3><div class="grid"></div>`;
+  for (const c of chars) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = c; b.setAttribute("aria-label", `Try ${c}`);
+    b.addEventListener("click", () => { (form.elements.namedItem("text") as HTMLInputElement).value = c.repeat(3) + " Kiseki"; render(true); $("#tester").scrollIntoView(); });
+    set.lastElementChild!.append(b);
+  }
+  box.append(set);
+}
+
+document.fonts.ready.then(() => render(true));
+let w = innerWidth;
+addEventListener("resize", () => { if (Math.abs(innerWidth - w) < 60) return; w = innerWidth; stopHero(); mountTitle($<HTMLCanvasElement>("[data-hero]"), "Kiseki", { size: fit(), seed: 7, big: true })(1); render(false); });
