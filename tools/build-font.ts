@@ -104,9 +104,20 @@ const toPath = (b: Baked) => {
 };
 const toGlyph = (b: Baked) => new opentype.Glyph({ name: b.name, unicode: b.ch?.codePointAt(0), advanceWidth: Math.round(left(b) + right(b)), path: toPath(b) });
 
+/** The box shown for a character the font lacks. */
+function notdef() {
+  const p = new opentype.Path(), box = (x0: number, y0: number, x1: number, y1: number, cw: boolean) => {
+    const pts = cw ? [[x0, y0], [x0, y1], [x1, y1], [x1, y0]] : [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    pts.forEach(([x, y], i) => p[i ? "lineTo" : "moveTo"](x, y)); p.close();
+  };
+  box(60, 0, 440, 710, false); box(110, 50, 390, 660, true);
+  return p;
+}
+
 const all = [...main, ...alt], list = [
-  new opentype.Glyph({ name: ".notdef", advanceWidth: 500, path: new opentype.Path() }),
+  new opentype.Glyph({ name: ".notdef", advanceWidth: 500, path: notdef() }),
   new opentype.Glyph({ name: "space", unicode: 32, advanceWidth: SPACE, path: new opentype.Path() }),
+  new opentype.Glyph({ name: "uni00A0", unicode: 0xa0, advanceWidth: SPACE, path: new opentype.Path() }),
   ...all.map(toGlyph),
 ];
 const font = new opentype.Font({

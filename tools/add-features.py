@@ -18,7 +18,13 @@ names = {
 }
 for nid, text in names.items():
     font["name"].setName(text, nid, 3, 1, 0x409)
-    font["name"].setName(text, nid, 1, 0, 0)
+# Windows-platform names only, none empty or with stray spaces; no Apple-only (AAT) tables
+font["name"].names = [n for n in font["name"].names if n.platformID == 3 and str(n).strip()]
+for n in font["name"].names:
+    n.string = str(n).strip()
+for tag in ("ltag", "meta", "morx", "feat"):
+    if tag in font:
+        del font[tag]
 font["head"].fontRevision = 0.3
 # Windows clips anything outside winAscent/winDescent: make them cover the tallest accent and the deepest tail
 font["OS/2"].usWinAscent = max(font["head"].yMax, 900)
