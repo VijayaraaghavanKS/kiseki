@@ -5,11 +5,11 @@ import { writeFileSync } from "node:fs";
 import opentype from "opentype.js";
 import polygonClipping, { type Polygon, type Ring } from "polygon-clipping";
 import { sample, type Glyph, type Pt } from "../src/render";
-import { fit, hang, profile, type Prof } from "../src/layout";
-import { alts, glyphs, style, CAPS, SPACE } from "../src/glyphs";
+import { fit, hang, profile, MARKS, type Prof } from "../src/layout";
+import { ACCENTS, alts, glyphs, style, CAPS, SPACE } from "../src/glyphs";
 
 const FAMILY = "Kiseki", FILE = "Kiseki-Regular";
-const isCap = (ch: string) => (ch >= "A" && ch <= "Z") || (ch >= "0" && ch <= "9");
+const isCap = (ch: string) => ch !== ch.toLowerCase() || (ch >= "0" && ch <= "9");
 
 /** A glyph's strokes as they are set in text: slanted, capitals scaled. */
 const set = (g: Glyph, k: number): Pt[][] => g.strokes.map((st) => st.map(([x, y, p]): Pt => [(x + y * style.slant) * k, y * k, p]));
@@ -47,14 +47,25 @@ function simplify(ring: Ring, tol = 1.8): Ring {
 }
 
 type Baked = { name: string; ch?: string; rings: Ring[]; prof: Prof };
-const bake = (name: string, g: Glyph, ch?: string): Baked => {
-  const st = set(g, isCap(name[0]) ? CAPS : 1), prof = profile(st, style);
-  if (ch === "'") hang(prof, style.slant); // measured like the renderer, so it no longer gets plain side bearings
-  return { name, ch, rings: shape(st), prof };
+const bake = (name: string, g: Glyph, ch: string, unicode = true): Baked => {
+  // an accented letter is spaced and kerned as its base letter, so they can share one kerning class
+  const k = isCap(ch) ? CAPS : 1, st = set(g, k), base = ACCENTS[ch]?.[0], prof = profile(base ? set(glyphs[base], k) : st, style);
+  if (MARKS.includes(ch)) hang(prof, style.slant); // measured like the renderer, so it no longer gets plain side bearings
+  return { name, ch: unicode ? ch : undefined, rings: shape(st), prof };
 };
-const NAMES: Record<string, string> = { ".": "period", ",": "comma", "'": "quotesingle", "&": "ampersand", "-": "hyphen", ":": "colon", "!": "exclam", "?": "question", "0": "zero", "1": "one", "2": "two", "3": "three", "4": "four", "5": "five", "6": "six", "7": "seven", "8": "eight", "9": "nine" };
-const main = Object.entries(glyphs).map(([ch, g]) => bake(NAMES[ch] ?? ch, g, ch));
-const alt = Object.entries(alts).map(([ch, g]) => bake(`${ch}.alt`, g));
+const NAMES: Record<string, string> = {
+  ".": "period", ",": "comma", "'": "quotesingle", "&": "ampersand", "-": "hyphen", ":": "colon", "!": "exclam", "?": "question",
+  ";": "semicolon", '"': "quotedbl", "`": "grave", "/": "slash", "\\": "backslash", "|": "bar", "(": "parenleft", ")": "parenright",
+  "[": "bracketleft", "]": "bracketright", "{": "braceleft", "}": "braceright", _: "underscore", "+": "plus", "=": "equal",
+  "*": "asterisk", "<": "less", ">": "greater", "^": "asciicircum", "~": "asciitilde", "#": "numbersign", "%": "percent",
+  "@": "at", $: "dollar", "‘": "quoteleft", "’": "quoteright", "“": "quotedblleft", "”": "quotedblright", "–": "endash",
+  "—": "emdash", "…": "ellipsis", "•": "bullet",
+  "0": "zero", "1": "one", "2": "two", "3": "three", "4": "four", "5": "five", "6": "six", "7": "seven", "8": "eight", "9": "nine",
+};
+// glyph names must be plain ASCII: letters keep their own, accented letters and the rest use uniXXXX
+const nameOf = (ch: string) => NAMES[ch] ?? (/^[A-Za-z]$/.test(ch) ? ch : `uni${ch.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}`);
+const main = Object.entries(glyphs).map(([ch, g]) => bake(nameOf(ch), g, ch));
+const alt = Object.entries(alts).map(([ch, g]) => bake(`${nameOf(ch)}.alt`, g, ch, false));
 
 // Spacing: the renderer measures every pair. A font needs one advance per glyph, so each glyph gets a left and
 // a right side measured against "n", and the pairs that differ from that by 12 units or more become kerning.
@@ -100,18 +111,24 @@ const all = [...main, ...alt], list = [
 ];
 const font = new opentype.Font({
   familyName: FAMILY, styleName: "Regular", unitsPerEm: 1000, ascender: 900, descender: -300, glyphs: list,
-  designer: "Vijayaraaghavan K S", version: "0.2", copyright: "Copyright 2026 Vijayaraaghavan K S",
+  designer: "Vijayaraaghavan K S", version: "0.3", copyright: "Copyright 2026 Vijayaraaghavan K S",
 });
 
 // opentype.js cannot write kerning or substitutions, so they go into a feature file for fontTools.
 const fea: string[] = ["languagesystem DFLT dflt;", "languagesystem latn dflt;", "", "feature calt {"];
 for (const a of alt) fea.push(`  sub ${a.name.slice(0, -4)} ${a.name.slice(0, -4)}' by ${a.name};`); // the second of a doubled letter
 fea.push("} calt;", "", "feature kern {");
+// Kerning by class: a letter and its accented forms kern alike, which keeps the table small.
+const groups = new Map<string, Baked[]>();
+for (const b of main) { const key = ACCENTS[b.ch!]?.[0] ?? b.ch!; groups.set(key, [...(groups.get(key) ?? []), b]); }
+const cls = [...groups.values()];
+cls.forEach((m, i) => fea.splice(2, 0, `@k${i} = [${m.map((b) => b.name).join(" ")}];`));
 let pairs = 0;
-for (const a of main) for (const b of main) {
-  const tight = a.ch === "'" || b.ch === "'", k = Math.round(fit(a.prof, b.prof, tight ? style.track * 0.3 : style.track) - right(a) - left(b));
-  if (Math.abs(k) >= 20) { fea.push(`  pos ${a.name} ${b.name} ${k};`); pairs++; }
-}
+cls.forEach((ma, i) => cls.forEach((mb, j) => {
+  const a = ma[0], b = mb[0], tight = MARKS.includes(a.ch!) || MARKS.includes(b.ch!);
+  const k = Math.round(fit(a.prof, b.prof, tight ? style.track * 0.3 : style.track) - right(a) - left(b));
+  if (Math.abs(k) >= 20) { fea.push(`  pos @k${i} @k${j} ${k};`); pairs++; }
+}));
 fea.push("} kern;", "");
 
 writeFileSync(`fonts/${FILE}.otf`, Buffer.from(font.toArrayBuffer()));

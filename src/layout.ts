@@ -15,15 +15,17 @@ export type LayoutOpts = {
 const BAND = 40, BANDS = 20, MIN = 44, TUCK = 240, VGAP = 130;
 export type Prof = { l: number[]; r: number[]; min: number; max: number; top: number; bottom: number; cx: number };
 
-export function profile(strokes: Pt[][], style: Style): Prof {
+export function profile(strokes: Pt[][], style: Style, low = false): Prof {
   const l: number[] = Array(BANDS).fill(Infinity), r: number[] = Array(BANDS).fill(-Infinity);
   let top = -Infinity, bottom = Infinity, sx = 0, sw = 0;
   for (const st of strokes) for (const s of sample(st, style)) {
     if (s.h < style.width * 0.12) continue; // thin flicks may reach into the next letter
     top = Math.max(top, s.y + s.h); bottom = Math.min(bottom, s.y - s.h); sx += s.x * s.h; sw += s.h;
-    const b = Math.floor(s.y / BAND);
+    const b = low ? 0 : Math.floor(s.y / BAND);
     for (let i = Math.max(0, b - 1); i <= Math.min(BANDS - 1, b + 1); i++) { l[i] = Math.min(l[i], s.x - s.h); r[i] = Math.max(r[i], s.x + s.h); }
   }
+  // a mark that lies wholly below the baseline (_) is measured as if it sat on it
+  if (!low && l.every((x) => x === Infinity)) return profile(strokes, style, true);
   return { l, r, min: Math.min(...l), max: Math.max(...r), top, bottom, cx: sx / sw };
 }
 
@@ -36,6 +38,9 @@ export function fit(a: Prof, b: Prof, gap: number) {
   const tight = d[Math.min(2, d.length - 1)]; // the two tightest bands may come closer: V I, A V
   return Math.max(d.reduce((p, q) => p + q) / d.length + gap, tight + MIN, a.max - b.min - TUCK + MIN);
 }
+
+/** Apostrophes and quotes: they hang above the line and sit close to their word. */
+export const MARKS = `'"‘’“”`;
 
 /** An apostrophe hangs above its neighbours: it holds its place all the way down, or the next letter slides under it. */
 export function hang(prof: Prof, slant: number) {
@@ -51,7 +56,7 @@ export function layout(text: string, glyphs: Record<string, Glyph>, style: Style
   for (const ch of text) {
     const n = (seen[ch] = (seen[ch] ?? 0) + 1), g = (n % 2 ? undefined : o.alts?.[ch]) ?? glyphs[ch];
     if (!g) { gapBefore += o.space ?? 260; prev = null; wordStart = true; continue; }
-    const upper = ch >= "A" && ch <= "Z", big = upper && wordStart && (o.initial ?? 1) !== 1;
+    const upper = ch !== ch.toLowerCase(), big = upper && wordStart && (o.initial ?? 1) !== 1;
     const jk = r(), jy = r(), turn = v ? 0 : (r() - 0.5) * 0.05, press = 1 + (r() - 0.5) * 0.08; // drawn even when unused, so a seed lays out the same way in both modes
     const k = (v ? 1 : 1 + (jk - 0.5) * 0.04) * (big ? o.initial! : upper || (ch >= "0" && ch <= "9") ? o.caps ?? 1 : 1);
     // a big cap is larger, heavier and hangs below the baseline
@@ -62,7 +67,7 @@ export function layout(text: string, glyphs: Record<string, Glyph>, style: Style
       const ax = px - g.adv / 2, ay = py - 300, qx = g.adv / 2 + ax * cos - ay * sin, qy = 300 + ax * sin + ay * cos;
       return [(qx + qy * slant) * k, qy * k + dy, p * heavy * press];
     }));
-    const prof = profile(local, style), mark = ch === "'";
+    const prof = profile(local, style), mark = MARKS.includes(ch);
     if (mark && !v) hang(prof, slant);
     if (v) { x = -prof.cx; y = strokes.length ? low - VGAP - gapBefore * 0.6 - prof.top : 0; low = y + prof.bottom; }
     else x = prev ? x + fit(prev, prof, mark || prevMark ? style.track * 0.3 : style.track) : right + gapBefore - prof.min;

@@ -110,3 +110,10 @@ Why things are the way they are. Plan: `research/brush-font-plan.md`. Lab: `/lab
   - Renamed to `fonts/Kiseki-Regular.otf` / `.woff2`, family "Kiseki", version 0.200; name table has the copyright, Reserved Font Name, designer, URLs and the OFL licence text and URL.
 - Not done: the GitHub repo is still called `running-blade` (renaming is Vijay's call); the portfolio still ships the old file as `public/fonts/RunningBlade.woff2` and says "Running Blade" on its credits and footer.
 - Next (session 2): the missing ASCII characters (`" ; / ( ) @ # % + _ $`, curly quotes, dashes), then rebake.
+
+## 12. The rest of ASCII, accents (26 Dec)
+- New glyphs: `; " ‘ ’ “ ” ` / \ | ( ) [ ] { } _ + = * < > ^ ~ # % @ $ – — … •`. That is all of printable ASCII plus the typographic quotes and dashes. `$` is the S with a stroke through it.
+- Lessons from the first pass: symbols drawn at full pressure with this 200-unit brush turn into blobs (`*`, `^`, `~`, accents). Small marks need pressure 0.5 to 0.75 and more length; two bars (`=`) need about 300 units between them.
+- Accented letters are built, not drawn: `accent()` in `glyphs.ts` takes the base letter and adds a mark (grave, acute, circumflex, tilde, dieresis, ring, cedilla), centred on the upper part of the base's ink, at y 590 (lowercase) or 780 (capitals). `i` loses its dot under a mark. Letters with a second take get an accented second take too. Covers the Latin-1 letters: ÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝ àáâãäåçèéêëìíîïñòóôõöùúûüýÿ. Not covered: Æ Œ Ø ß Ð Þ (need drawing).
+- Layout: capitals are any letter with a lowercase form (so accented capitals scale like capitals); `MARKS` lists the hanging marks (apostrophe and quotes) that sit close to their word; a mark wholly below the baseline (`_`) is measured as if it sat on it (it broke layout before: no bands, so its position was NaN).
+- Font file 0.3: 186 glyphs. Kerning is by class (a letter and its accented forms kern alike, spaced as the base letter), which cut the pairs from 10,532 to 4,635. woff2 36 KB. winAscent/winDescent cover the tallest accent, so Windows does not clip.

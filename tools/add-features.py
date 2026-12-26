@@ -7,7 +7,7 @@ font = TTFont(SRC)
 addOpenTypeFeatures(font, "tools/.features.fea")
 names = {
     0: "Copyright 2026 Vijayaraaghavan K S. Kiseki is a Reserved Font Name.",
-    5: "Version 0.200",
+    5: "Version 0.300",
     8: "Vijayaraaghavan K S",
     9: "Vijayaraaghavan K S",
     10: "Kiseki: the trace left behind. A brush display face drawn in code.",
@@ -19,7 +19,10 @@ names = {
 for nid, text in names.items():
     font["name"].setName(text, nid, 3, 1, 0x409)
     font["name"].setName(text, nid, 1, 0, 0)
-font["head"].fontRevision = 0.2
+font["head"].fontRevision = 0.3
+# Windows clips anything outside winAscent/winDescent: make them cover the tallest accent and the deepest tail
+font["OS/2"].usWinAscent = max(font["head"].yMax, 900)
+font["OS/2"].usWinDescent = max(-font["head"].yMin, 300)
 font.save(SRC)
 font.flavor = "woff2"
 font.save(SRC.replace(".otf", ".woff2"))

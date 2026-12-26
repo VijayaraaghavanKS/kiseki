@@ -33,9 +33,11 @@ The font file is the convenient version. The renderer is the real thing.
 
 ![The font file set in a browser](specimen/font-file.png)
 
+![Every character](specimen/character-set.png)
+
 ## Layout
 
-- `src/glyphs.ts`: the face. 70 glyphs (A-Z, a-z, 0-9, `. , ' & - : ! ?`), 9 alternates, and the style values.
+- `src/glyphs.ts`: the face. 156 characters (all of printable ASCII, the accented letters of Western European languages, curly quotes, dashes, ellipsis, bullet), 29 alternates, and the style values.
 - `src/render.ts`: sampling, the bristle painter, write-on mask, plain outlines.
 - `src/layout.ts`: text to positioned strokes, optical spacing, big caps, stacked columns.
 - `src/title.ts`: `mountTitle` (canvas), `writeOn`, `titleSvg` (build-time SVG, no browser needed).
@@ -70,7 +72,7 @@ entries and on exits, never as a hook into a heavy start.
 ## Known gaps
 
 - The font file has no dry-brush texture. That lives in the renderer.
-- 70 characters so far: no `" ; / ( ) @ # % + _ $`, curly quotes, dashes or accented letters yet.
+- No Æ Œ Ø ß, no letters beyond Latin-1, no other scripts yet.
 - The portfolio repo carries its own copy of `src/`; this repo should become the single source.
 
 ## Licence
