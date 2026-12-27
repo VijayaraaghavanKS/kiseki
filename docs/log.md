@@ -130,3 +130,7 @@ Why things are the way they are. Plan: `research/brush-font-plan.md`. Lab: `/lab
 - Checked in Chrome (font file and renderer) and FreeType. Not checked here: Firefox, Safari, Figma, Word; do that once on the Mac.
 - `.github/workflows/site.yml` builds `site/` and deploys it to GitHub Pages on every push to main, once Pages is switched on (Settings > Pages > Source: GitHub Actions). Pages on a private repo needs a paid plan, so it starts working when the repo goes public.
 - Release checklist for going public: rename the repo to `kiseki`; turn on Pages; `npm login` as the scope's owner and `npm publish --access public`; tag `v0.3.0` with the font files attached; flip the repo to public.
+
+## 15. Specimen fixes (27 Dec)
+- Header mark in Safari: on hover the last "i" stayed black. Kiseki slants, so a glyph's ink reaches past its own box, and Safari repaints only the box on hover. The mark now has padding (cancelled by a negative margin) so all its ink is inside the box. Worth knowing for anyone using the font: give hover-coloured Kiseki a little room on the right.
+- Type tester size slider: a long line was capped at the stage width, so most sizes looked the same. The brush now breaks the text into lines that fit (measured with `titleSvg`) and writes them one after another, so every size is real.

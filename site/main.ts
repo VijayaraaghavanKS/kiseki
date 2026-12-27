@@ -1,4 +1,4 @@
-import { mountTitle, writeOn } from "../src/title";
+import { mountTitle, titleSvg, writeOn } from "../src/title";
 import { glyphs } from "../src/glyphs";
 
 const $ = <T extends Element>(s: string) => document.querySelector<T>(s)!;
@@ -9,20 +9,34 @@ const fit = () => Math.min(260, Math.max(96, innerWidth * 0.17));
 let stopHero = writeOn(mountTitle($<HTMLCanvasElement>("[data-hero]"), "Kiseki", { size: fit(), seed: 7, big: true }), 2200, 200);
 
 // tester
-const form = $<HTMLFormElement>("[data-controls]"), stage = $<HTMLElement>("[data-stage]"), out = $<HTMLCanvasElement>("[data-out]");
+const form = $<HTMLFormElement>("[data-controls]"), stage = $<HTMLElement>("[data-stage]"), out = $<HTMLElement>("[data-out]");
 const fontOut = $<HTMLElement>("[data-font]"), said = $<HTMLElement>("[data-said]");
-let seed = 3, stop = () => {};
+let seed = 3, stops: (() => void)[] = [];
 const val = (n: string) => (form.elements.namedItem(n) as HTMLInputElement | RadioNodeList).value;
+// the renderer draws one line at a time: break the text where a line would outgrow the stage, so the size is real
+function lines(text: string, o: { size: number; seed: number; big: boolean }) {
+  const max = out.clientWidth, rows: string[] = [];
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const row = rows.length ? `${rows[rows.length - 1]} ${word}` : word;
+    if (rows.length && titleSvg(row, o).width <= max) rows[rows.length - 1] = row; else rows.push(word);
+  }
+  return rows;
+}
 function render(animate: boolean) {
-  stop();
+  stops.forEach((s) => s()); stops = [];
   const text = val("text") || "Kiseki", size = +val("size"), ink = val("ink") as keyof typeof INK, brush = val("mode") === "brush";
   const big = (form.elements.namedItem("big") as HTMLInputElement).checked;
   stage.dataset.ink = ink;
   out.hidden = !brush; fontOut.hidden = brush;
   said.textContent = text;
   if (!brush) { fontOut.textContent = text; fontOut.style.fontSize = size + "px"; return; }
-  const show = mountTitle(out, text, { size, ink: INK[ink], seed, big });
-  if (animate) stop = writeOn(show, Math.min(3200, 600 + text.length * 90)); else show(1);
+  out.replaceChildren();
+  let delay = 0;
+  lines(text, { size, seed, big }).forEach((row, i) => {
+    const c = out.appendChild(document.createElement("canvas")), show = mountTitle(c, row, { size, ink: INK[ink], seed: seed + i, big: big && !i });
+    const ms = Math.min(2400, 400 + row.length * 80);
+    if (animate) { stops.push(writeOn(show, ms, delay)); delay += ms; } else show(1);
+  });
 }
 let t = 0;
 form.addEventListener("input", (e) => {
