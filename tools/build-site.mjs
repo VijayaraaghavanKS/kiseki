@@ -3,7 +3,7 @@ import { build } from "esbuild";
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 mkdirSync("site/dist/fonts", { recursive: true });
-await build({ entryPoints: ["site/main.ts"], bundle: true, format: "esm", minify: true, target: "es2020", outfile: "site/dist/main.js", logLevel: "warning" });
+await build({ entryPoints: ["site/main.ts"], bundle: true, format: "esm", minify: true, target: "es2020", splitting: true, outdir: "site/dist", logLevel: "warning" });
 for (const f of ["style.css", "favicon.svg"]) cpSync(`site/${f}`, `site/dist/${f}`);
 // Pages caches files for 10 minutes: tag the script and stylesheet with a hash of their content, so a new
 // page never runs with an old script

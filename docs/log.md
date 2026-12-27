@@ -136,3 +136,8 @@ Why things are the way they are. Plan: `research/brush-font-plan.md`. Lab: `/lab
 - Type tester size slider: a long line was capped at the stage width, so most sizes looked the same. The brush now breaks the text into lines that fit (measured with `titleSvg`) and writes them one after another, so every size is real.
 - Writing speed: the renderer always had it (`writeOn(show, duration, delay)`: the duration is spread over the strokes in writing order, so the hand keeps its rhythm at any speed). The tester now has a "Writing speed" slider in letters a second (2 to 16, default 6, which is slower than before), and the hero name takes 3 s instead of 2.2.
 - The tester shows the size (px) and writing speed (letters a second) next to their sliders. Default speed set to 7 letters a second (Vijay: 6 felt a little slow).
+
+## 15. Visitor numbers on the specimen site (27 Dec)
+- `site/stats.ts`: PostHog in cookieless mode, loaded after the page, only on vijayaraaghavanks.github.io. Events: `$pageview`, `$pageleave`, `font_downloaded` (`file`, `from`), `code_copied` (`what`), `tester_used` (`control`, once each per visit; never the words), `link_clicked` (`to`).
+- Shares one PostHog project with the portfolio: filter by Host. `?stats=off` stops a device being counted, `?stats=test` sends from anywhere, marked `test`.
+- The npm package has none of this: `posthog-js` is a dev dependency and nothing in `src/` imports it.

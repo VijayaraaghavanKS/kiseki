@@ -1,5 +1,6 @@
 import { mountTitle, titleSvg, writeOn } from "../src/title";
 import { glyphs } from "../src/glyphs";
+import { startStats, trackOnce } from "./stats";
 
 const $ = <T extends Element>(s: string) => document.querySelector<T>(s)!;
 const INK = { paper: "#121212", night: "#f3efe6", seal: "#b0372b" } as const;
@@ -41,13 +42,14 @@ function render(animate: boolean) {
 let t = 0;
 form.addEventListener("input", (e) => {
   const name = (e.target as HTMLInputElement).name;
+  trackOnce("tester_used", { control: name }); // which control, never the words
   const shown = { size: `${val("size")} px`, speed: `${val("speed")} letters a second` }[name as "size" | "speed"];
   if (shown) { $(`[data-show=${name}]`).textContent = shown; (e.target as HTMLInputElement).setAttribute("aria-valuetext", shown); }
   clearTimeout(t); t = window.setTimeout(() => render(name === "mode" || name === "ink" || name === "speed"), name === "text" ? 250 : 60);
 });
 form.addEventListener("submit", (e) => e.preventDefault());
 $("[data-write]").addEventListener("click", () => render(true));
-$("[data-take]").addEventListener("click", () => { seed = 1 + Math.floor(Math.random() * 999); render(true); });
+$("[data-take]").addEventListener("click", () => { trackOnce("tester_used", { control: "new take" }); seed = 1 + Math.floor(Math.random() * 999); render(true); });
 
 // characters, from the drawings themselves, so the grid is always the whole set
 const all = Object.keys(glyphs), sets: [string, (c: string) => boolean][] = [
@@ -64,12 +66,13 @@ for (const [name, test] of sets) {
   set.innerHTML = `<h3>${name} <span>${chars.length}</span></h3><div class="grid"></div>`;
   for (const c of chars) {
     const b = document.createElement("button"); b.type = "button"; b.textContent = c; b.setAttribute("aria-label", `Try ${c}`);
-    b.addEventListener("click", () => { (form.elements.namedItem("text") as HTMLInputElement).value = c.repeat(3) + " Kiseki"; render(true); $("#tester").scrollIntoView(); });
+    b.addEventListener("click", () => { trackOnce("tester_used", { control: "character grid" }); (form.elements.namedItem("text") as HTMLInputElement).value = c.repeat(3) + " Kiseki"; render(true); $("#tester").scrollIntoView(); });
     set.lastElementChild!.append(b);
   }
   box.append(set);
 }
 
 document.fonts.ready.then(() => render(true));
+startStats();
 let w = innerWidth;
 addEventListener("resize", () => { if (Math.abs(innerWidth - w) < 60) return; w = innerWidth; stopHero(); mountTitle($<HTMLCanvasElement>("[data-hero]"), "Kiseki", { size: fit(), seed: 7, big: true })(1); render(false); });
