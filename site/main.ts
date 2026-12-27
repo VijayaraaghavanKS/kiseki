@@ -6,7 +6,7 @@ const INK = { paper: "#121212", night: "#f3efe6", seal: "#b0372b" } as const;
 const fit = () => Math.min(260, Math.max(96, innerWidth * 0.17));
 
 // hero: the name writes itself
-let stopHero = writeOn(mountTitle($<HTMLCanvasElement>("[data-hero]"), "Kiseki", { size: fit(), seed: 7, big: true }), 2200, 200);
+let stopHero = writeOn(mountTitle($<HTMLCanvasElement>("[data-hero]"), "Kiseki", { size: fit(), seed: 7, big: true }), 3000, 200);
 
 // tester
 const form = $<HTMLFormElement>("[data-controls]"), stage = $<HTMLElement>("[data-stage]"), out = $<HTMLElement>("[data-out]");
@@ -34,14 +34,15 @@ function render(animate: boolean) {
   let delay = 0;
   lines(text, { size, seed, big }).forEach((row, i) => {
     const c = out.appendChild(document.createElement("canvas")), show = mountTitle(c, row, { size, ink: INK[ink], seed: seed + i, big: big && !i });
-    const ms = Math.min(2400, 400 + row.length * 80);
+    const ms = 300 + (row.length / +val("speed")) * 1000; // speed is letters a second
     if (animate) { stops.push(writeOn(show, ms, delay)); delay += ms; } else show(1);
   });
 }
 let t = 0;
 form.addEventListener("input", (e) => {
   const name = (e.target as HTMLInputElement).name;
-  clearTimeout(t); t = window.setTimeout(() => render(name === "mode" || name === "ink"), name === "text" ? 250 : 60);
+  if (name === "speed") (e.target as HTMLInputElement).setAttribute("aria-valuetext", `${val("speed")} letters a second`);
+  clearTimeout(t); t = window.setTimeout(() => render(name === "mode" || name === "ink" || name === "speed"), name === "text" ? 250 : 60);
 });
 form.addEventListener("submit", (e) => e.preventDefault());
 $("[data-write]").addEventListener("click", () => render(true));
