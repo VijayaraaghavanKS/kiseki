@@ -106,6 +106,11 @@ entries and on exits, never as a hook into a heavy start.
 - No Æ Œ Ø ß, no letters beyond Latin-1, no other scripts yet.
 - The portfolio repo carries its own copy of `src/`; this repo should become the single source.
 
+## Using Kiseki in your work
+
+Not required by the licence, but I'd love a credit or a link back to this repo if you use Kiseki, and I'd love even
+more to see what you made with it. Tag me or open an issue with a link.
+
 ## Licence
 
 The typeface (letter drawings and font files) is under the [SIL Open Font License 1.1](OFL.txt), with Reserved
