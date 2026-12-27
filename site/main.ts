@@ -41,7 +41,8 @@ function render(animate: boolean) {
 let t = 0;
 form.addEventListener("input", (e) => {
   const name = (e.target as HTMLInputElement).name;
-  if (name === "speed") (e.target as HTMLInputElement).setAttribute("aria-valuetext", `${val("speed")} letters a second`);
+  const shown = { size: `${val("size")} px`, speed: `${val("speed")} letters a second` }[name as "size" | "speed"];
+  if (shown) { $(`[data-show=${name}]`).textContent = shown; (e.target as HTMLInputElement).setAttribute("aria-valuetext", shown); }
   clearTimeout(t); t = window.setTimeout(() => render(name === "mode" || name === "ink" || name === "speed"), name === "text" ? 250 : 60);
 });
 form.addEventListener("submit", (e) => e.preventDefault());
